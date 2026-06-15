@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RHEL Firewalld Zone & Rich Rule Designer</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- App Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-logo">RH</div>
+      <div class="brand-title">
+        <h1>Firewalld Designer</h1>
+        <span>Red Hat Enterprise Linux Utility</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-outline" id="btn-reset">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        Reset Config
+      </button>
+      <button class="btn btn-primary" id="btn-export-script">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        Export Shell Script
+      </button>
+    </div>
+  </header>
+
+  <!-- Dashboard Grid -->
+  <main class="dashboard">
+
+    <!-- Sidebar Column: Zone Selection & Global Config -->
+    <section class="sidebar">
+      <div>
+        <div class="section-header">
+          <span class="section-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Firewalld Zones
+          </span>
+        </div>
+        <div class="zone-list" id="zone-list-container">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div class="glass-card" style="margin-top: auto;">
+        <div class="section-header">
+          <span class="section-title">Zone Directives</span>
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label" for="zone-target">Default Target</label>
+          <select class="form-control" id="zone-target">
+            <option value="default">default (reject-like)</option>
+            <option value="ACCEPT">ACCEPT</option>
+            <option value="REJECT">REJECT</option>
+            <option value="DROP">DROP</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="toggle-switch">
+            <input type="checkbox" class="toggle-input" id="zone-masquerade">
+            <span class="toggle-slider"></span>
+            <span class="toggle-label">Enable Masquerading</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Workspace Column: Configuration Tabs -->
+    <section class="workspace-main">
+      <nav class="tabs">
+        <div class="tab active" data-tab="tab-services">Services & Ports</div>
+        <div class="tab" data-tab="tab-forwarding">Port Forwarding</div>
+        <div class="tab" data-tab="tab-rich-rules">Rich Rules</div>
+      </nav>
+
+      <!-- Tab 1: Services & Ports -->
+      <div class="tab-pane active" id="tab-services">
+        <div class="glass-card">
+          <div class="section-header">
+            <span class="section-title">Allowed Services</span>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Toggle standard RHEL system services</span>
+          </div>
+          <div class="services-grid" id="services-grid-container">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="glass-card form-group">
+            <div class="section-header">
+              <span class="section-title">Add Custom Port</span>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="port-number">Port / Range</label>
+                <input type="text" class="form-control" id="port-number" placeholder="e.g. 8080 or 5000-5010">
+                <span class="validation-hint" id="port-val-hint">Invalid port range format</span>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="port-protocol">Protocol</label>
+                <select class="form-control" id="port-protocol">
+                  <option value="tcp">TCP</option>
+                  <option value="udp">UDP</option>
+                  <option value="sctp">SCTP</option>
+                  <option value="dccp">DCCP</option>
+                </select>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btn-add-port" style="margin-top: 1rem;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add Custom Port
+            </button>
+          </div>
+
+          <div class="glass-card">
+            <div class="section-header">
+              <span class="section-title">Active Ports & Protocols</span>
+            </div>
+            <div class="ports-list" id="custom-ports-container">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Port Forwarding -->
+      <div class="tab-pane" id="tab-forwarding">
+        <div class="glass-card">
+          <div class="section-header">
+            <span class="section-title">Setup Port Forwarding</span>
+            <span style="font-size: 0.8rem; color: var(--accent-amber);">Masquerading will be enabled automatically</span>
+          </div>
+          <div class="form-row-3" style="margin-top: 1rem;">
+            <div class="form-group">
+              <label class="form-label" for="fwd-port">Incoming Port</label>
+              <input type="text" class="form-control" id="fwd-port" placeholder="e.g. 80">
+              <span class="validation-hint" id="fwd-port-hint">Required (integer)</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="fwd-proto">Protocol</label>
+              <select class="form-control" id="fwd-proto">
+                <option value="tcp">TCP</option>
+                <option value="udp">UDP</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="fwd-toport">To Port (Optional)</label>
+              <input type="text" class="form-control" id="fwd-toport" placeholder="e.g. 8080">
+            </div>
+          </div>
+          <div class="form-group" style="margin-top: 1rem;">
+            <label class="form-label" for="fwd-toaddr">To IP / Host (Optional)</label>
+            <input type="text" class="form-control" id="fwd-toaddr" placeholder="e.g. 192.168.1.50">
+            <span class="validation-hint" id="fwd-addr-hint">Invalid IPv4 address</span>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btn-add-forward" style="margin-top: 1rem;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Port Forward Rule
+          </button>
+        </div>
+
+        <div class="glass-card">
+          <div class="section-header">
+            <span class="section-title">Configured Port Forwards</span>
+          </div>
+          <div class="forwards-list" id="forwards-list-container">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Rich Rules -->
+      <div class="tab-pane" id="tab-rich-rules">
+        <div class="glass-card">
+          <div class="section-header">
+            <span class="section-title">Firewalld Rich Rules</span>
+            <button class="btn btn-primary btn-sm" id="btn-open-rich-wizard">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Create Rich Rule
+            </button>
+          </div>
+          <div class="rules-list" id="rich-rules-container">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <div class="section-header">
+            <span class="section-title">Quick Rule Templates</span>
+          </div>
+          <div class="templates-list" id="templates-container">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Console Column: Generated Cmds & XML -->
+    <section class="console-panel">
+      <div class="section-header">
+        <span class="section-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          Generated Commands
+        </span>
+        <button class="btn btn-sm" id="btn-copy-terminal">Copy All</button>
+      </div>
+
+      <div class="terminal-wrapper">
+        <div class="terminal-header">
+          <div class="terminal-dots">
+            <div class="terminal-dot red"></div>
+            <div class="terminal-dot yellow"></div>
+            <div class="terminal-dot green"></div>
+          </div>
+          <div class="terminal-label">bash - firewall-cmd</div>
+        </div>
+        <div class="terminal-body" id="terminal-commands-body">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div class="section-header" style="margin-top: 1rem;">
+        <span class="section-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Zone XML Config
+        </span>
+        <button class="btn btn-sm" id="btn-copy-xml">Copy XML</button>
+      </div>
+      <div class="xml-container" id="xml-output-container">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal: Rich Rule Wizard -->
+  <div class="modal-overlay" id="rich-wizard-modal">
+    <div class="modal-container">
+      <div class="modal-header">
+        <div class="modal-title">Create Firewalld Rich Rule</div>
+        <button class="remove-btn" id="btn-close-rich-wizard" style="font-size: 1.5rem;">&times;</button>
+      </div>
+      <div class="modal-body">
+        
+        <!-- Step: Rule Basics -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="rr-family">IP Family</label>
+            <select class="form-control" id="rr-family">
+              <option value="">Any (IPv4 & IPv6)</option>
+              <option value="ipv4">IPv4</option>
+              <option value="ipv6">IPv6</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="rr-action">Action</label>
+            <select class="form-control" id="rr-action">
+              <option value="accept">ACCEPT</option>
+              <option value="reject">REJECT</option>
+              <option value="drop">DROP</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group" id="rr-reject-type-wrapper" style="display: none;">
+          <label class="form-label" for="rr-reject-type">Reject Response Type</label>
+          <select class="form-control" id="rr-reject-type">
+            <option value="">default (icmp-port-unreachable / icmp6-port-unreachable)</option>
+            <option value="icmp-proto-unreachable">icmp-proto-unreachable (IPv4 only)</option>
+            <option value="icmp-host-unreachable">icmp-host-unreachable</option>
+            <option value="icmp-port-unreachable">icmp-port-unreachable</option>
+            <option value="icmp-net-prohibited">icmp-net-prohibited (IPv4 only)</option>
+            <option value="icmp-host-prohibited">icmp-host-prohibited</option>
+            <option value="icmp-admin-prohibited">icmp-admin-prohibited</option>
+            <option value="tcp-reset">tcp-reset (TCP protocol only)</option>
+          </select>
+        </div>
+
+        <!-- Step: Addressing -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="rr-source">Source Address (IP/CIDR or MAC)</label>
+            <input type="text" class="form-control" id="rr-source" placeholder="e.g. 192.168.1.0/24 or MAC">
+            <span class="validation-hint" id="rr-source-hint">Invalid IP/CIDR or MAC format</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="rr-dest">Destination Address (Optional IP/CIDR)</label>
+            <input type="text" class="form-control" id="rr-dest" placeholder="e.g. 10.0.0.50">
+            <span class="validation-hint" id="rr-dest-hint">Invalid IP/CIDR address format</span>
+          </div>
+        </div>
+
+        <!-- Step: Matching Element -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="rr-element-type">Element to Match</label>
+            <select class="form-control" id="rr-element-type">
+              <option value="none">None (Match Entire Source/Dest Traffic)</option>
+              <option value="service">RHEL Service</option>
+              <option value="port">Port & Protocol</option>
+              <option value="protocol">Raw Protocol (e.g. icmp, gre)</option>
+              <option value="masquerade">Masquerading</option>
+              <option value="forward-port">Port Forwarding</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <!-- Dynamic elements dependent on selection -->
+            
+            <div id="rr-el-service-group" style="display: none;">
+              <label class="form-label" for="rr-el-service">Select Service</label>
+              <select class="form-control" id="rr-el-service">
+                <!-- Populated dynamically with services list -->
+              </select>
+            </div>
+
+            <div id="rr-el-port-group" style="display: none;">
+              <div class="form-row" style="gap: 0.5rem;">
+                <div class="form-group" style="flex: 2;">
+                  <label class="form-label" for="rr-el-port-val">Port / Range</label>
+                  <input type="text" class="form-control" id="rr-el-port-val" placeholder="e.g. 22 or 8000-8080">
+                  <span class="validation-hint" id="rr-el-port-hint">Invalid port</span>
+                </div>
+                <div class="form-group" style="flex: 1.2;">
+                  <label class="form-label" for="rr-el-port-proto">Proto</label>
+                  <select class="form-control" id="rr-el-port-proto">
+                    <option value="tcp">tcp</option>
+                    <option value="udp">udp</option>
+                    <option value="sctp">sctp</option>
+                    <option value="dccp">dccp</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div id="rr-el-proto-group" style="display: none;">
+              <label class="form-label" for="rr-el-proto">Protocol Value</label>
+              <input type="text" class="form-control" id="rr-el-proto" placeholder="e.g. icmp, ospf, igmp, or ID 0-255">
+            </div>
+
+            <div id="rr-el-forward-group" style="display: none;">
+              <div class="form-row" style="gap: 0.5rem; margin-bottom: 0.5rem;">
+                <div class="form-group">
+                  <label class="form-label" for="rr-el-fwd-port">Fwd Port</label>
+                  <input type="text" class="form-control" id="rr-el-fwd-port" placeholder="e.g. 80">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="rr-el-fwd-proto">Proto</label>
+                  <select class="form-control" id="rr-el-fwd-proto">
+                    <option value="tcp">tcp</option>
+                    <option value="udp">udp</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row" style="gap: 0.5rem;">
+                <div class="form-group">
+                  <label class="form-label" for="rr-el-fwd-toport">To Port</label>
+                  <input type="text" class="form-control" id="rr-el-fwd-toport" placeholder="e.g. 8080">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="rr-el-fwd-toaddr">To IP</label>
+                  <input type="text" class="form-control" id="rr-el-fwd-toaddr" placeholder="e.g. 10.0.0.2">
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Step: Logging & Rates -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="toggle-switch" style="margin-top: 1.8rem;">
+              <input type="checkbox" class="toggle-input" id="rr-log-enable">
+              <span class="toggle-slider"></span>
+              <span class="toggle-label">Enable Logging (syslog)</span>
+            </label>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="rr-limit-val">Rule Match Rate Limit (Optional)</label>
+            <input type="text" class="form-control" id="rr-limit-val" placeholder="e.g. 3/m, 10/s, 1/h">
+            <span class="validation-hint" id="rr-limit-hint">Format must be [value]/[s|m|h|d]</span>
+          </div>
+        </div>
+
+        <!-- Logging detailed config -->
+        <div class="form-row" id="rr-log-config-wrapper" style="display: none; background-color: var(--bg-tertiary); padding: 1rem; border-radius: 8px; border: 1px solid var(--border-color);">
+          <div class="form-group">
+            <label class="form-label" for="rr-log-prefix">Log Prefix</label>
+            <input type="text" class="form-control" id="rr-log-prefix" placeholder="e.g. firewall-denial: ">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="rr-log-level">Log Level</label>
+            <select class="form-control" id="rr-log-level">
+              <option value="">default (warning)</option>
+              <option value="emerg">emerg (Emergency)</option>
+              <option value="alert">alert (Alert)</option>
+              <option value="crit">crit (Critical)</option>
+              <option value="err">err (Error)</option>
+              <option value="warning">warning (Warning)</option>
+              <option value="notice">notice (Notice)</option>
+              <option value="info">info (Info)</option>
+              <option value="debug">debug (Debug)</option>
+            </select>
+          </div>
+          <div class="form-group" style="grid-column: span 2;">
+            <label class="form-label" for="rr-log-limit">Log Event Rate Limit (Optional)</label>
+            <input type="text" class="form-control" id="rr-log-limit" placeholder="e.g. 1/m, 5/s">
+            <span class="validation-hint" id="rr-log-limit-hint">Format must be [value]/[s|m|h|d]</span>
+          </div>
+        </div>
+
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btn-cancel-rich-wizard">Cancel</button>
+        <button class="btn btn-primary" id="btn-save-rich-rule">Add Rule</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Toast -->
+  <div class="toast" id="toast-copied">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+    Copied to clipboard successfully!
+  </div>
+
+  <!-- Main JavaScript File -->
+  <script src="app.js"></script>
+</body>
+</html>
