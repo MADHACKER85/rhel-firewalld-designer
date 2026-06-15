@@ -1,0 +1,9 @@
+# Logs
+*.log
+.system_generated/
+
+# Media and subagent temp files
+media_*
+*.webp
+*.mp4
+*.gif
